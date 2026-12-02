@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accueil - Portail de l'École</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 20px;
+    }
+    .container {
+      background: #fff; width: 100%; max-width: 520px; padding: 30px;
+      border-radius: 14px; box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    }
+    h1 { margin: 0 0 8px; color: #0f172a; font-size: 24px; }
+    .subtitle { margin: 0 0 22px; color: #64748b; font-size: 14px; }
+    .group { margin-bottom: 16px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: #1e293b; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
+    .scan-box {
+      border: 2px dashed #2563eb; background: #eff6ff; padding: 18px;
+      text-align: center; border-radius: 10px; cursor: pointer; color: #1d4ed8; font-weight: 500;
+      display: block;
+    }
+    .scan-box input { display: none; }
+    #previewZone { margin-top: 10px; text-align: center; }
+    #previewImg { max-width: 100%; max-height: 170px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      background: #1d4ed8; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+    .btn:hover { background: #1e40af; }
+    .btn-outline {
+      margin-top: 8px; padding: 7px 14px; background: #fff; border: 1px solid #cbd5e1;
+      border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .error { color: #dc2626; font-size: 13px; margin-bottom: 12px; }
+    .hidden { display: none; }
+    .badge {
+      background: #f8fafc; border-left: 4px solid #16a34a; padding: 14px;
+      border-radius: 8px; margin: 16px 0; font-size: 14px; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="formSection">
+    <h1>Portail d'accès étudiant</h1>
+    <p class="subtitle">Identifiez-vous et scannez votre pièce d'identité pour accéder à l'application.</p>
+
+    <form id="accessForm">
+      <div class="group">
+        <label for="nom">Nom et prénoms</label>
+        <input type="text" id="nom" name="nom" placeholder="Ex : Kouadio Aya" required>
+      </div>
+
+      <div class="group">
+        <label for="presentation">Présentation</label>
+        <textarea id="presentation" name="presentation" rows="2" placeholder="Présentez-vous brièvement..." required></textarea>
+      </div>
+
+      <div class="group">
+        <label for="email">Adresse E-mail</label>
+        <input type="email" id="email" name="email" placeholder="etudiant@ecole.edu.ci" required>
+      </div>
+
+      <div class="row">
+        <div class="group">
+          <label for="filiere">Filière</label>
+          <select id="filiere" name="filiere" required>
+            <option value="" disabled selected>Sélectionner...</option>
+            <option value="Génie Logiciel">Génie Logiciel</option>
+            <option value="Réseaux & Télécoms">Réseaux & Télécoms</option>
+            <option value="Finance & Gestion">Finance & Gestion</option>
+            <option value="Marketing Digital">Marketing Digital</option>
+          </select>
+        </div>
+
+        <div class="group">
+          <label for="matricule">Matricule</label>
+          <input type="text" id="matricule" name="matricule" placeholder="Ex : 26-INF-102" required>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>Scan de la pièce d'identité (CNI, Passeport, Carte scolaire)</label>
+        <label class="scan-box" id="scanLabel">
+          <input type="file" id="piece_identite" name="piece_identite" accept="image/*" capture="environment" required>
+          📷 Cliquer pour scanner ou importer la pièce
+        </label>
+        <div id="previewZone" class="hidden">
+          <img id="previewImg" alt="Aperçu du scan">
+          <br>
+          <button type="button" class="btn-outline" id="resetImg">Reprendre le scan</button>
+        </div>
+      </div>
+
+      <p id="errorBox" class="error hidden"></p>
+      <button type="submit" class="btn">Vérifier et entrer</button>
+    </form>
+  </div>
+
+  <div id="welcomeSection" class="hidden">
+    <h1>Accès autorisé</h1>
+    <p class="subtitle">Bienvenue sur votre espace académique.</p>
+    <div class="badge" id="studentSummary"></div>
+    <button type="button" class="btn" onclick="location.reload()">Déconnexion</button>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('accessForm');
+  const fileInput = document.getElementById('piece_identite');
+  const scanLabel = document.getElementById('scanLabel');
+  const previewZone = document.getElementById('previewZone');
+  const previewImg = document.getElementById('previewImg');
+  const resetImg = document.getElementById('resetImg');
+  const errorBox = document.getElementById('errorBox');
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      scanLabel.classList.add('hidden');
+      previewZone.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  });
+
+  resetImg.addEventListener('click', () => {
+    fileInput.value = '';
+    previewZone.classList.add('hidden');
+    scanLabel.classList.remove('hidden');
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorBox.classList.add('hidden');
+
+    const formData = new FormData(form);
+
+    try {
+      const response = await fetch('/verifier-acces', {
+        method: 'POST',
+        body: formData
+      });
+      const result = await response.json();
+
+      if (!result.succes) {
+        errorBox.textContent = result.message;
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const etu = result.etudiant;
+      document.getElementById('studentSummary').innerHTML = `
+        <strong>Nom :</strong> ${etu.nom}<br>
+        <strong>Présentation :</strong> ${etu.presentation}<br>
+        <strong>E-mail :</strong> ${etu.email}<br>
+        <strong>Filière :</strong> ${etu.filiere}<br>
+        <strong>Matricule :</strong> ${etu.matricule}<br>
+        <strong>Document enregistré :</strong> ${etu.fichier}
+      `;
+
+      document.getElementById('formSection').classList.add('hidden');
+      document.getElementById('welcomeSection').classList.remove('hidden');
+    } catch (err) {
+      errorBox.textContent = 'Erreur de connexion avec le serveur Python.';
+      errorBox.classList.remove('hidden');
+    }
+  });
+</script>
+
+</body>
+</html>
